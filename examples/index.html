@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scan-gateway example</title>
+<style>
+  body { font-family: sans-serif; max-width: 50rem; margin: 2rem auto; padding: 0 1rem; }
+  iframe { width: 100%; height: 70vh; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<h1>scan-gateway example</h1>
+<p id="status" role="status">Checking scan service…</p>
+<button id="retry" type="button" hidden>Check again</button>
+<button id="scan" type="button" hidden>Scan</button>
+<div id="result" hidden>
+  <p><a id="download" download="scan.pdf">Download PDF</a></p>
+  <iframe id="preview" title="Scanned document"></iframe>
+</div>
+
+<script>
+const GATEWAY = "http://127.0.0.1:8765"; // match "port" in the gateway config
+const $ = (id) => document.getElementById(id);
+
+// Replace the body with whatever your application does with a scan,
+// for example uploading the PDF to your server.
+function handleScan(pdf) {
+  URL.revokeObjectURL($("preview").src);
+  const url = URL.createObjectURL(pdf);
+  $("preview").src = url;
+  $("download").href = url;
+  $("result").hidden = false;
+  $("status").textContent = `Scanned ${Math.ceil(pdf.size / 1024)} KB.`;
+}
+
+async function checkService() {
+  $("status").textContent = "Checking scan service…";
+  $("retry").hidden = $("scan").hidden = true;
+  try {
+    const res = await fetch(`${GATEWAY}/healthz`, { signal: AbortSignal.timeout(3000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    $("status").textContent = "Scan service is running.";
+    $("scan").hidden = false;
+  } catch {
+    // The browser does not tell a page why a cross-origin request failed.
+    $("status").textContent =
+      `Scan service not running, or it does not allow this page's origin (${location.origin}).`;
+    $("retry").hidden = false;
+  }
+}
+
+async function scan() {
+  $("scan").disabled = true;
+  $("status").textContent = "Scanning…";
+  try {
+    const res = await fetch(`${GATEWAY}/scan`, { method: "POST" });
+    if (!res.ok) throw new Error(await res.text());
+    handleScan(await res.blob());
+  } catch (err) {
+    $("status").textContent = err.message;
+    // fetch throws TypeError when the service cannot be reached.
+    if (err instanceof TypeError) await checkService();
+  } finally {
+    $("scan").disabled = false;
+  }
+}
+
+$("retry").addEventListener("click", checkService);
+$("scan").addEventListener("click", scan);
+checkService();
+</script>
+</body>
+</html>

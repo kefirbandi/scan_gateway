@@ -86,7 +86,19 @@ On Windows the executable is `NAPS2.Console.exe`; in JSON, write backslashes in 
 
 A request from an origin that is not allowed gets `403`.
 
-From the web page:
+### Example page
+
+[examples/index.html](examples/index.html) checks that the gateway is running, offers a Scan button, and shows the result with a download link. Put your own processing in its `handleScan(pdf)` function.
+
+The page must be served from an origin listed in `cors_origins`; opening it as a file does not work. With the gateway running on `config_examples/config.dummy.json`, start any static web server on port 8000, for example:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory examples
+```
+
+Then open <http://localhost:8000>.
+
+The essential request:
 
 ```js
 const res = await fetch("http://127.0.0.1:8765/scan", { method: "POST" });
