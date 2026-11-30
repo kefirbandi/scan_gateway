@@ -1,0 +1,6 @@
+config.json
+.claude/*
+!.claude/skills/
+*.pdf
+.idea/
+dist/

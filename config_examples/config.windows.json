@@ -1,0 +1,10 @@
+{
+  "port": 8765,
+  "backend": "naps2_profile",
+  "backend_options": {"executable": "NAPS2.Console", "profile": "HP1415"},
+  "cors_origins": [
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "https://app.example.com"
+  ]
+}
